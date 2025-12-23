@@ -1,13 +1,13 @@
 // ecosystem_data.js
-// DATABASE CENTRALE DELL'ECOSISTEMA FLORENCE EGI
+// DATABASE CENTRALE DELL'ECOSISTEMA FLORENCE EGI - HOME PAGE
 
 const ecosystemData = {
-    // --- CORE & REGIA ---
+    // --- CORE: HUB-EGI ---
     core: {
         label: "HUB-EGI",
-        tagline: "Multi-tenant control plane.",
+        tagline: "Centro di controllo ecosistema.",
         cat: "ORCHESTRATION",
-        color: 0x00ffdd, // Cyan
+        color: 0xFFD700, // Oro Brillante
         desc: "La regia che rende EGI scalabile su più progetti, tenant e partner.",
         bullets: [
             "Gestione Tenant & Ruoli",
@@ -15,162 +15,126 @@ const ecosystemData = {
             "Attivazione Servizi"
         ],
         egi_link: "Questo nodo esiste perché EGI richiede una regia centralizzata per scalare.",
-        route: "index.html" // Self
+        route: "index.html"
     },
 
-    // --- PRODOTTI VERTICALI ---
-    art: {
-        label: "FLORENCE ART",
-        tagline: "EGI applicato ad arte e collezionismo.",
-        cat: "VERTICAL PRODUCT",
-        color: 0xaa00ff, // Purple
-        desc: "Lifecycle dell'asset: creazione, listing, scambio e mercato secondario.",
+    // --- CATEGORIE PRINCIPALI ---
+    project: {
+        label: "PROJECT",
+        tagline: "Progetti verticali EGI.",
+        cat: "CATEGORY",
+        color: 0x00FFAA, // Verde Acqua
+        desc: "Hub dei progetti verticali: Florence Art, NATAN LOC, Tosca Bandi.",
         bullets: [
-            "Marketplace NFT/Phygital",
-            "Gestione Collezioni",
-            "Secondary Market"
+            "Florence Art - Collezionismo",
+            "NATAN LOC - Documenti PA",
+            "Tosca Bandi - Monitoraggio"
         ],
-        egi_link: "Questo nodo esiste perché EGI certifica valore e ownership delle opere.",
-        route: "art.html"
+        egi_link: "I progetti verticali applicano EGI a domini specifici.",
+        route: "project.html"
     },
-    natan: {
-        label: "NATAN LOC",
-        tagline: "EGI applicato ai documenti: AI + audit + prova.",
-        cat: "VERTICAL PRODUCT",
-        color: 0xff0055, // Red/Pink
-        desc: "Consultazione e gestione documentale per la PA con sicurezza e tracciabilità.",
-        bullets: [
-            "Scanner Albi Pretori",
-            "Notarizzazione Atti",
-            "Compliance L.69/2009"
-        ],
-        egi_link: "Questo nodo esiste perché EGI richiede Proof verificabile sui documenti.",
-        route: "natan.html"
-    },
-    tosca: {
-        label: "TOSCA BANDI",
-        tagline: "Verticale tematico su atti/bandi.",
-        cat: "VERTICAL PRODUCT",
-        color: 0xffaa00, // Gold
-        desc: "Esempio di prodotto replicabile sopra la stessa infrastruttura per bandi pubblici.",
-        bullets: [
-            "Monitoraggio Bandi",
-            "Matching Opportunità",
-            "Gestione Scadenze"
-        ],
-        egi_link: "Questo nodo esiste perché EGI abilita prodotti tematici verticali.",
-        route: "tosca.html"
-    },
-    info: {
-        label: "EGI INFO",
-        tagline: "Portale pubblico e documentazione.",
-        cat: "VERTICAL PRODUCT",
-        color: 0x00aaff, // Light Blue
-        desc: "Rendere il sistema comprensibile e adottabile per sviluppatori e partner.",
-        bullets: [
-            "Developer Docs",
-            "Whitepaper",
-            "API Reference"
-        ],
-        egi_link: "Questo nodo esiste per rendere l'ecosistema accessibile.",
-        route: "info.html"
-    },
-
-    // --- INFRASTRUCTURE LAYERS ---
-    algo: {
-        label: "ALGORAND LAYER",
-        tagline: "Prova, timestamp, ownership.",
-        cat: "EGI PROOF",
-        color: 0xffffff, // White
-        desc: "Ancoraggio immutabile di prove e ownership su blockchain pubblica.",
-        bullets: [
-            "Timestamp Inalterabile",
-            "Proof of Existence",
-            "Asset Standard (ASA)"
-        ],
-        egi_link: "Questo nodo esiste perché EGI richiede una Proof verificabile.",
-        route: "#"
-    },
-    ai: {
-        label: "AI GATEWAY",
-        tagline: "Interfaccia cognitiva, provider-agnostica.",
-        cat: "EGI INTELLIGENCE",
-        color: 0x00ff88, // Green
-        desc: "Interfaccia cognitiva con policy di verità e routing multi-modello.",
-        bullets: [
-            "Routing Multi-LLM",
-            "Controllo Allucinazioni",
-            "Analisi Semantica"
-        ],
-        egi_link: "Questo nodo esiste perché EGI usa l'AI come interfaccia utente.",
-        route: "#"
-    },
-    pay: {
-        label: "FIAT PAYMENTS",
-        tagline: "Paghi in euro, ricevi EGI.",
-        cat: "EGI PAYMENTS",
-        color: 0xffff00, // Yellow
-        desc: "Onboarding semplice: pagamenti in valuta fiat, conversione trasparente.",
-        bullets: [
-            "Stripe/Adyen Integration",
-            "Split Payment",
-            "Fatturazione Automatica"
-        ],
-        egi_link: "Questo nodo esiste perché EGI deve essere fiat-first per l'adozione.",
-        route: "#"
-    },
-    comp: {
-        label: "COMPLIANCE",
-        tagline: "Regole, consensi, audit trail.",
-        cat: "EGI COMPLIANCE",
-        color: 0x888888, // Grey
-        desc: "Motore di regole per GDPR, tracciabilità e log delle operazioni.",
+    policy: {
+        label: "POLICY",
+        tagline: "Governance e compliance.",
+        cat: "CATEGORY",
+        color: 0x4B0082, // Indaco
+        desc: "Regole, consensi, GDPR, audit trail e governance dell'ecosistema.",
         bullets: [
             "GDPR Consent",
             "Audit Log Immutabile",
             "User Access Control"
         ],
-        egi_link: "Questo nodo esiste perché EGI richiede compliance legale.",
-        route: "#"
+        egi_link: "EGI richiede compliance legale e governance trasparente.",
+        route: "policy.html"
     },
-    
-    // --- ORACODE (Paradigm) ---
+    tech: {
+        label: "TECH",
+        tagline: "Infrastruttura tecnologica.",
+        cat: "CATEGORY",
+        color: 0x50C878, // Verde Smeraldo
+        desc: "Blockchain Algorand, AI Gateway, Smart Contracts e infrastruttura.",
+        bullets: [
+            "Algorand Blockchain",
+            "AI Gateway Multi-LLM",
+            "Smart Contracts"
+        ],
+        egi_link: "La tecnologia che rende possibile la certificazione EGI.",
+        route: "tech.html"
+    },
+    payments: {
+        label: "PAYMENTS",
+        tagline: "Sistema pagamenti fiat-first.",
+        cat: "CATEGORY",
+        color: 0xF4C430, // Giallo Zafferano
+        desc: "Onboarding semplice con pagamenti in euro e conversione trasparente.",
+        bullets: [
+            "Stripe/Adyen Integration",
+            "Split Payment",
+            "Fatturazione Automatica"
+        ],
+        egi_link: "EGI deve essere fiat-first per massimizzare l'adozione.",
+        route: "payments.html"
+    },
+    info: {
+        label: "INFO",
+        tagline: "Documentazione e risorse.",
+        cat: "CATEGORY",
+        color: 0x00BFFF, // Azzurro Cielo
+        desc: "Whitepaper, API Reference, Developer Docs e guide.",
+        bullets: [
+            "Whitepaper",
+            "API Reference",
+            "Developer Docs"
+        ],
+        egi_link: "Rendere l'ecosistema comprensibile e adottabile.",
+        route: "info.html"
+    },
     oracode: {
         label: "ORACODE",
         tagline: "Il paradigma filosofico-tecnico.",
         cat: "TRUTH PROTOCOL",
-        color: 0xffffff, // White Glow
-        desc: "Documentazione totale e Verità Tecnologica. Garantisce che il codice non menta.",
+        color: 0xE34234, // Rosso Vermiglio
+        desc: "Documentazione totale e Verità Tecnologica. Il codice non mente.",
         bullets: [
             "Codice come Legge",
             "Trasparenza Radicale",
             "Etica by Design"
         ],
-        egi_link: "Questo nodo è il fondamento filosofico di EGI.",
-        route: "#"
+        egi_link: "Oracode è il fondamento filosofico di tutto l'ecosistema EGI.",
+        route: "oracode.html"
+    },
+    epp: {
+        label: "EPP",
+        tagline: "Environmental Protection Projects.",
+        cat: "SUSTAINABILITY",
+        color: 0x228B22, // Verde Foresta
+        desc: "Impatto ambientale nativo. Ogni atto economico genera rigenerazione.",
+        bullets: [
+            "Riforestazione",
+            "Ocean Cleanup",
+            "Biodiversità"
+        ],
+        egi_link: "20% automatico di ogni transazione va a progetti ambientali verificati.",
+        route: "epp.html"
     }
 };
 
-// Configurazione Orbite (Posizione Spaziale)
+// Configurazione Orbite - Categorie distribuite
 const orbitalConfig = [
-    // ORBIT 1: VERTICAL PRODUCTS (Vicini al Core)
-    { id: "art", orbit: 1 },
-    { id: "natan", orbit: 1 },
-    { id: "tosca", orbit: 1 },
-    { id: "info", orbit: 1 },
-
-    // ORBIT 2: TECH & PROOF (Struttura)
-    { id: "algo", orbit: 2 },
-    { id: "ai", orbit: 2 },
+    // ORBIT 1: Categorie principali
+    { id: "project", orbit: 1 },
+    { id: "policy", orbit: 1 },
+    { id: "tech", orbit: 1 },
     
-    // ORBIT 3: OPS (Finance & Gov)
-    { id: "pay", orbit: 3 },
-    { id: "comp", orbit: 3 },
+    // ORBIT 2: Servizi e Sostenibilità
+    { id: "payments", orbit: 2 },
+    { id: "info", orbit: 2 },
+    { id: "epp", orbit: 2 },
 
-    // ORBIT 4: PARADIGM (Esterno)
-    { id: "oracode", orbit: 4 } 
+    // ORBIT 3: Paradigma (esterno)
+    { id: "oracode", orbit: 3 }
 ];
 
-// Export for Global Access (required for Module Engine)
+// Export for Global Access
 window.ecosystemData = ecosystemData;
 window.orbitalConfig = orbitalConfig;
