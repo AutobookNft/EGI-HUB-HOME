@@ -9,7 +9,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+// CSS2D Removed
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -19,7 +19,7 @@ import TWEEN from '@tweenjs/tween.js';
 // --- CONFIGURATION ---
 const SYSTEM_CONFIG = {
     camera: { fov: 45, pos: [0, 50, 850] }, // GOD VIEW: See entire system
-    bloom: { threshold: 0.85, strength: 0.8, radius: 0.2 },
+    bloom: { threshold: 0.9, strength: 0.3, radius: 0.1 }, // REDUCED for readability
     physics: { metalness: 0.2, roughness: 0.1, transmission: 1.0, thickness: 1.5 },
     scene: { yOffset: 15 }
 };
@@ -52,13 +52,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.2;
 document.body.appendChild(renderer.domElement);
 
-// CSS2D RENDERER (HUD)
-const labelRenderer = new CSS2DRenderer();
-labelRenderer.setSize(window.innerWidth, window.innerHeight);
-labelRenderer.domElement.style.position = 'absolute';
-labelRenderer.domElement.style.top = '0px';
-labelRenderer.domElement.style.pointerEvents = 'none'; // Allow clicks to pass to WebGL
-document.body.appendChild(labelRenderer.domElement);
+
 
 // ENVIRONMENT & LIGHTING (PBR)
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -158,8 +152,8 @@ const magmaFShader = `
     vec3 viewDir = vec3(0.0,0.0,1.0);
     float fresnel = pow(1.0 - dot(normalize(vNormal), viewDir), 2.0);
     
-    vec3 coreColor = uColor * (0.8 + intensity * 0.6);
-    gl_FragColor = vec4(coreColor + (vec3(1.0)*fresnel), 1.0);
+    vec3 coreColor = uColor * (0.3 + intensity * 0.2); // DIMMED for label readability
+    gl_FragColor = vec4(coreColor + (vec3(0.3)*fresnel), 1.0); // Reduced fresnel
   }
 `;
 
@@ -168,37 +162,70 @@ console.log("ENGINE: Shaders compiled. Starting build...");
 // --- COMPLEX NODE BUILDER ---
 const commonUniforms = { uTime: { value: 0 } };
 
-// HELPER: Create Glass Material
+// HELPER: Create Glass Material (NO TRANSMISSION - allows internal visibility)
 function createGlassMaterial(colorHex) {
     return new THREE.MeshPhysicalMaterial({
         color: colorHex,
-        metalness: SYSTEM_CONFIG.physics.metalness,
-        roughness: SYSTEM_CONFIG.physics.roughness,
-        transmission: SYSTEM_CONFIG.physics.transmission,
-        thickness: SYSTEM_CONFIG.physics.thickness,
-        envMapIntensity: 1.5,
+        metalness: 0.1,
+        roughness: 0.05,
+        transparent: true,
+        opacity: 0.35, // Semi-transparent glass
+        envMapIntensity: 2.0,
         clearcoat: 1.0,
         clearcoatRoughness: 0.1,
-        transparent: true,
-        opacity: 1.0 // Fully physically transparent
+        side: THREE.FrontSide
+        // NOTE: transmission DISABLED to allow internal geometry visibility
     });
 }
 
 
-// HELPER: Create Label (CSS2D)
-function createLabel(text, subtext) {
-    const div = document.createElement('div');
-    div.className = 'hud-label';
-    div.innerHTML = `<span class="hud-title">${text}</span><span class="hud-sub">${subtext || ''}</span>`;
-    div.style.marginTop = '-2em'; // Offset
-    return new CSS2DObject(div);
+// HELPER: Create Text Texture (Canvas)
+function createTextTexture(text, subtext) {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 2048; // Higher res for sphere
+    canvas.height = 1024;
+    
+    // Config
+    ctx.fillStyle = 'rgba(0,0,0,0)'; // Transparent
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Title
+    // Fill ENTIRE CANVAS with solid black for MAXIMUM contrast
+    ctx.fillStyle = '#000000'; // SOLID BLACK
+    ctx.fillRect(0, 0, canvas.width, canvas.height); // ENTIRE CANVAS BLACK
+    
+    // Font scaled UP to be clearly visible
+    ctx.font = 'bold 180px "Rajdhani"'; 
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = "rgba(0, 0, 0, 1.0)"; // Full black shadow
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 3;
+    
+    // Center of the canvas (Front of the sphere)
+    ctx.fillText(text.toUpperCase(), canvas.width / 2, canvas.height / 2);
+    
+    // Subtext
+    if(subtext) {
+        ctx.font = '100px "Share Tech Mono"'; // Larger subtext
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.shadowBlur = 0;
+        ctx.fillText(subtext.substring(0, 30).toUpperCase(), canvas.width / 2, canvas.height / 2 + 140);
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = 16;
+    return tex;
 }
 
 function createComplexNode(id, data, radius) {
     const root = new THREE.Group();
     
     // 1. MAGMA CORE (Volumetric)
-    const coreGeo = new THREE.IcosahedronGeometry(radius * 0.6, 5);
+    const coreGeo = new THREE.IcosahedronGeometry(radius * 0.5, 5); 
     const coreMat = new THREE.ShaderMaterial({
         uniforms: {
             uColor: { value: new THREE.Color(data.color) },
@@ -208,15 +235,31 @@ function createComplexNode(id, data, radius) {
         fragmentShader: magmaFShader
     });
     const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+    coreMesh.renderOrder = 0; // Render FIRST
     root.add(coreMesh);
 
-    // 2. GLASS SHELL (Physical Transmission)
+    // 2. INTERNAL LABEL (Spherical Text - INSIDE Glass)
+    // Now visible because glass transmission is disabled.
+    const textTex = createTextTexture(data.label, data.tagline);
+    const labelGeo = new THREE.SphereGeometry(radius * 0.85, 32, 16); // INSIDE glass (0.85 < 1.0)
+    const labelMat = new THREE.MeshBasicMaterial({ 
+        map: textTex, 
+        transparent: false, // SOLID: Black background not see-through
+        side: THREE.DoubleSide, // Visible from all angles
+        depthWrite: true // Write to depth buffer
+    });
+    const labelMesh = new THREE.Mesh(labelGeo, labelMat);
+    labelMesh.renderOrder = 1; // After core, before glass
+    root.add(labelMesh);
+
+    // 3. GLASS SHELL (Physical Transmission)
     const glassGeo = new THREE.IcosahedronGeometry(radius, 4);
     const glassMat = createGlassMaterial(data.color);
     const glassMesh = new THREE.Mesh(glassGeo, glassMat);
+    glassMesh.renderOrder = 2; // Render LAST (To refract everything inside)
     root.add(glassMesh);
 
-    // 3. GYROSCOPIC RINGS
+    // 4. GYROSCOPIC RINGS
     const ringMat = new THREE.MeshStandardMaterial({ 
         color: 0xffffff, 
         metalness: 0.8, 
@@ -225,15 +268,15 @@ function createComplexNode(id, data, radius) {
         opacity: 0.6
     });
     
-    const r1 = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.3, 0.1, 16, 100), ringMat);
+    const r1 = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.3, 0.15, 16, 100), ringMat);
     r1.rotation.x = Math.PI / 1.7;
     root.add(r1);
 
-    const r2 = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.5, 0.1, 16, 100), ringMat);
+    const r2 = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.5, 0.15, 16, 100), ringMat);
     r2.rotation.y = Math.PI / 0.5;
     root.add(r2);
 
-    // 4. HIT SPHERE
+    // 5. HIT SPHERE
     const hitMesh = new THREE.Mesh(
         new THREE.SphereGeometry(radius * 2, 16, 16),
         new THREE.MeshBasicMaterial({ visible: false })
@@ -241,13 +284,7 @@ function createComplexNode(id, data, radius) {
     hitMesh.userData = { id: id };
     root.add(hitMesh);
 
-    // 5. LABEL (CSS2D)
-    // POSITIONING: Tighten to sphere surface
-    const lbl = createLabel(data.label, data.tagline);
-    lbl.position.set(0, radius + 2, 0); // Much closer
-    root.add(lbl);
-
-    return { root, coreMesh, r1, r2, hitMesh };
+    return { root, coreMesh, r1, r2, hitMesh, labelMesh };
 }
 
 // --- SCENE GENERATION ---
@@ -270,20 +307,21 @@ orbitConfig.forEach((cfg, idx) => {
     const d = data[cfg.id];
     if(!d) return;
 
-    // Distribute planets in 3D
-    // DESKTOP SPREAD: 160 multiplier to fill width
-    const orbitR = cfg.orbit * 160;
-    const angle = (idx / orbitConfig.length) * Math.PI * 2 + (cfg.orbit);
+    // Distribute planets in 2D circle
+    // FIXED RADIUS: All satellites equidistant from HUB
+    const orbitR = 150; // Reduced to fit all on screen
+    const angle = (idx / orbitConfig.length) * Math.PI * 2; // Even distribution
     
     // ECLIPTIC FLATTENING: Remove vertical sine wave
-    const yOff = 0; 
+    const zDepth = 0; // All on same Z plane (facing camera)
 
+    // 2D CIRCLE LAYOUT: Satellites on X-Y plane (vertical circle facing camera)
     const x = Math.cos(angle) * orbitR;
-    const z = Math.sin(angle) * orbitR;
+    const y = Math.sin(angle) * orbitR; // Y varies (vertical circle)
 
     // SCALE UP SATELLITE: 12 -> 28
     const node = createComplexNode(cfg.id, d, 28);
-    node.root.position.set(x, yOff, z);
+    node.root.position.set(x, y, zDepth); // X-Y circle, Z=0
     node.root.lookAt(0,0,0); // Orient rings to center
     
     systemGroup.add(node.root);
@@ -292,8 +330,8 @@ orbitConfig.forEach((cfg, idx) => {
     // FIBER OPTIC CABLE (Tube)
     const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(0,0,0),
-        new THREE.Vector3(x*0.5, yOff*0.5 + 20, z*0.5), // Small arc
-        new THREE.Vector3(x, yOff, z)
+        new THREE.Vector3(x*0.5, y*0.5, zDepth + 20), // Small arc in Z
+        new THREE.Vector3(x, y, zDepth)
     ]);
     const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.3, 8, false); // Thinner
     const tube = new THREE.Mesh(tubeGeo, new THREE.MeshBasicMaterial({ 
@@ -351,8 +389,8 @@ function animate() {
     // UPDATE UNIFORMS
     commonUniforms.uTime.value = time;
 
-    // ROTATE SYSTEM
-    systemGroup.rotation.y = time * 0.05;
+    // ROTATE SYSTEM (DISABLED for 2D layout)
+    // systemGroup.rotation.y = time * 0.05;
 
     // ANIMATE NODES
     Object.values(nodes).forEach(n => {
@@ -372,15 +410,21 @@ function animate() {
             n.r2.rotation.z = Math.cos(time * 0.3) * 0.2;
         }
 
-        // Look at camera (Label & Rings orientation)
-        // n.root.lookAt(camera.position); // Optional: if we want them always facing
+        // Billboard Labels: Face camera using world-space quaternion
+        if(n.labelMesh) {
+            // Get parent's world quaternion and invert it
+            const parentWorldQuat = new THREE.Quaternion();
+            n.root.getWorldQuaternion(parentWorldQuat);
+            parentWorldQuat.invert();
+            
+            // Combine with camera quaternion to get local rotation that faces camera
+            const targetQuat = parentWorldQuat.multiply(camera.quaternion);
+            n.labelMesh.quaternion.copy(targetQuat);
+        }
     });
 
     // Render WebGL
     composer.render();
-    
-    // Render HUD
-    labelRenderer.render(scene, camera);
 }
 
 // --- INTERACTION ---
