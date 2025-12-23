@@ -179,38 +179,32 @@ function createGlassMaterial(colorHex) {
 }
 
 
-// HELPER: Create Text Texture (Canvas)
+// HELPER: Create Text Texture (Canvas) - For sphere mapping
 function createTextTexture(text, subtext) {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     canvas.width = 2048; // Higher res for sphere
     canvas.height = 1024;
     
-    // Config
-    ctx.fillStyle = 'rgba(0,0,0,0)'; // Transparent
+    // Fill with solid black for contrast
+    ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     
-    // Title
-    // Fill ENTIRE CANVAS with solid black for MAXIMUM contrast
-    ctx.fillStyle = '#000000'; // SOLID BLACK
-    ctx.fillRect(0, 0, canvas.width, canvas.height); // ENTIRE CANVAS BLACK
-    
-    // Font scaled UP to be clearly visible
+    // Title - centered
     ctx.font = 'bold 180px "Rajdhani"'; 
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = "rgba(0, 0, 0, 1.0)"; // Full black shadow
+    ctx.shadowColor = "rgba(0, 0, 0, 1.0)";
     ctx.shadowBlur = 8;
     ctx.shadowOffsetX = 3;
     ctx.shadowOffsetY = 3;
     
-    // Center of the canvas (Front of the sphere)
     ctx.fillText(text.toUpperCase(), canvas.width / 2, canvas.height / 2);
     
     // Subtext
     if(subtext) {
-        ctx.font = '100px "Share Tech Mono"'; // Larger subtext
+        ctx.font = '100px "Share Tech Mono"';
         ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
         ctx.shadowBlur = 0;
         ctx.fillText(subtext.substring(0, 30).toUpperCase(), canvas.width / 2, canvas.height / 2 + 140);
@@ -238,18 +232,17 @@ function createComplexNode(id, data, radius) {
     coreMesh.renderOrder = 0; // Render FIRST
     root.add(coreMesh);
 
-    // 2. INTERNAL LABEL (Spherical Text - INSIDE Glass)
-    // Now visible because glass transmission is disabled.
+    // 2. INTERNAL LABEL (Sphere with text - billboard rotated)
     const textTex = createTextTexture(data.label, data.tagline);
-    const labelGeo = new THREE.SphereGeometry(radius * 0.85, 32, 16); // INSIDE glass (0.85 < 1.0)
+    const labelGeo = new THREE.SphereGeometry(radius * 0.85, 32, 16);
     const labelMat = new THREE.MeshBasicMaterial({ 
         map: textTex, 
-        transparent: false, // SOLID: Black background not see-through
-        side: THREE.DoubleSide, // Visible from all angles
-        depthWrite: true // Write to depth buffer
+        transparent: false,
+        side: THREE.FrontSide,
+        depthWrite: true
     });
     const labelMesh = new THREE.Mesh(labelGeo, labelMat);
-    labelMesh.renderOrder = 1; // After core, before glass
+    labelMesh.renderOrder = 1;
     root.add(labelMesh);
 
     // 3. GLASS SHELL (Physical Transmission)
@@ -410,16 +403,27 @@ function animate() {
             n.r2.rotation.z = Math.cos(time * 0.3) * 0.2;
         }
 
-        // Billboard Labels: Face camera using world-space quaternion
+        // Billboard Labels: Make label sphere face camera
         if(n.labelMesh) {
-            // Get parent's world quaternion and invert it
-            const parentWorldQuat = new THREE.Quaternion();
-            n.root.getWorldQuaternion(parentWorldQuat);
-            parentWorldQuat.invert();
+            // Get the world position of this node
+            const nodeWorldPos = new THREE.Vector3();
+            n.root.getWorldPosition(nodeWorldPos);
             
-            // Combine with camera quaternion to get local rotation that faces camera
-            const targetQuat = parentWorldQuat.multiply(camera.quaternion);
-            n.labelMesh.quaternion.copy(targetQuat);
+            // Get camera world position
+            const camWorldPos = camera.position.clone();
+            
+            // Calculate direction from node to camera (world space)
+            const dirToCamera = new THREE.Vector3().subVectors(camWorldPos, nodeWorldPos).normalize();
+            
+            // Create a target point in front of labelMesh (in world space)
+            // labelMesh is at origin of root, so its world pos = nodeWorldPos
+            const targetWorld = nodeWorldPos.clone().add(dirToCamera);
+            
+            // Make labelMesh look at this target (world space lookAt)
+            n.labelMesh.lookAt(targetWorld);
+            
+            // Rotate 180° on Y because sphere UV has text on the back face (-Z)
+            n.labelMesh.rotation.y += Math.PI;
         }
     });
 
